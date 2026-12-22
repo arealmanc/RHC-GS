@@ -1,0 +1,26 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+
+# Working outputs & large biological files
+work_dir/
+demo_out/
+*.fasta
+*.fastq
+*.fa
+*.fq
+*.sam
+*.bam
+*.paf
+*.npz
+*.alns
+!example_data/reads.fasta.gz
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

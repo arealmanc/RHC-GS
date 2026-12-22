@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use RHC-GS or the accompanying benchmark data in your research, please cite this work."
+title: "RHC-GS: Refinement of High-Heterogeneity RNA Clusters Using Deep Learning"
+type: software
+license: MIT
+authors:
+  - family-names: "Liu"
+    given-names: "Huan"
+    affiliation: "School of Computer Science and Technology, Southwest University of Science and Technology, Mianyang, China"
+  - family-names: "Wang"
+    given-names: "Yao"
+    affiliation: "School of Computer Science and Technology, Southwest University of Science and Technology, Mianyang, China"
+  - family-names: "Nie"
+    given-names: "Jintong"
+    affiliation: "School of Computer Science and Technology, Southwest University of Science and Technology, Mianyang, China"
+  - family-names: "Wang"
+    given-names: "Mengyuan"
+    affiliation: "School of Computer Science and Technology, Southwest University of Science and Technology, Mianyang, China"
+keywords:
+  - long-read RNA-seq
+  - reference-free clustering
+  - GraphSAGE
+  - graph neural networks
+  - PacBio Iso-Seq
+  - Oxford Nanopore
+repository-code: "https://github.com/arealmanc/RHC-GS"
+url: "https://github.com/arealmanc/RHC-GS"

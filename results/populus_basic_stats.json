@@ -1,0 +1,14 @@
+{
+  "Dataset": "SRR37518763",
+  "Species": "Populus trichocarpa",
+  "Platform": "PacBio Revio Iso-Seq",
+  "Reads": 589781,
+  "MeanLen": 1749.7,
+  "MedLen": 1614,
+  "N50": 2112,
+  "MappedReads": 580094,
+  "MappedPct": 98.4,
+  "RefGenes": 16407,
+  "MaxGeneReads": 14742,
+  "Top10GenesPct": 11.5
+}

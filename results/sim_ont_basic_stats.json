@@ -1,0 +1,14 @@
+{
+  "Dataset": "Sim-ONT-300k",
+  "Species": "Simulated (Human RefSeq transcripts)",
+  "Platform": "Simulated ONT cDNA (~6.5% err)",
+  "Reads": 278590,
+  "MeanLen": 1625.3,
+  "MedLen": 1517,
+  "N50": 1840,
+  "MappedReads": 278590,
+  "MappedPct": 100.0,
+  "RefGenes": 517,
+  "MaxGeneReads": 9354,
+  "Top10GenesPct": 22.5
+}

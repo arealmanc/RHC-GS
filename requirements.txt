@@ -1,0 +1,6 @@
+# Lightweight Python requirements for evaluation, simulation,
+# and downstream analysis scripts without GPU dependencies.
+numpy>=1.24.4
+pandas>=2.0.0
+scipy>=1.11.0
+scikit-learn>=1.4.0

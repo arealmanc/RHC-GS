@@ -1,0 +1,11 @@
+name: rhc-gs-rapids
+channels:
+  - rapidsai
+  - conda-forge
+  - nvidia
+dependencies:
+  - python=3.10.13
+  - cuml=23.12.00
+  - numpy=1.24.4
+  - pandas=1.5.3
+  - scikit-learn=1.4.0

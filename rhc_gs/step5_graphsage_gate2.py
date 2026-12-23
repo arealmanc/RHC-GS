@@ -20,6 +20,7 @@ import time
 import numpy as np
 import pandas as pd
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 try:
     from torch_geometric.loader import NeighborSampler
@@ -81,6 +82,31 @@ class SAGE(torch.nn.Module):
         return np.array(idx, dtype=np.int64), x.cpu().numpy()
 
 
+class MLPClassifier(nn.Module):
+    """Depth- and width-matched four-layer feedforward MLP (optional fast Step 4 mode for noisy ONT)."""
+
+    def __init__(self, in_channels: int, out_channels: int, device: torch.device):
+        super().__init__()
+        hidden = max((in_channels + out_channels) // 2, 64)
+        self.net = nn.Sequential(
+            nn.Linear(in_channels, hidden),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(hidden, hidden),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(hidden, hidden),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(hidden, out_channels),
+        )
+        self.device = device
+        self.to(device)
+
+    def forward(self, x):
+        return self.net(x).log_softmax(dim=-1)
+
+
 def compute_graph_gate2(edges: np.ndarray, pred_labels: np.ndarray):
     """Compute reference-free intra-cluster edge fraction and Newman-Girvan modularity Q."""
     if len(edges) == 0:
@@ -128,6 +154,8 @@ def main():
     ap.add_argument("--intra-thresh", type=float, default=0.90)
     ap.add_argument("--mod-thresh", type=float, default=0.30)
     ap.add_argument("--min-sec-final", type=float, default=0.03)
+    ap.add_argument("--min-conn-frac", type=float, default=0.0, help="Optional minimum connected-node fraction in Gate 2 (default: 0.0).")
+    ap.add_argument("--classifier", choices=["graphsage", "mlp"], default="graphsage", help="Step 4 inductive classifier: graphsage (default) or mlp (fast option for noisy ONT).")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -171,44 +199,66 @@ def main():
         y = torch.full((len(scaled),), -1, dtype=torch.long)
         y[train_idx] = torch.tensor(read_cluster[:, 1], dtype=torch.long)
         no_classes = int(len(np.unique(read_cluster[:, 1])))
-
         batch_size = min(256, max(16, len(train_idx) // 10))
-        train_loader = NeighborSampler(
-            edge_index, node_idx=train_idx, sizes=[25, 25],
-            batch_size=batch_size, shuffle=True, drop_last=False, num_workers=0,
-        )
-        subgraph_loader = NeighborSampler(
-            edge_index, node_idx=None, sizes=[50],
-            batch_size=8192, shuffle=False, num_workers=0,
-        )
 
-        model = SAGE(x.shape[1], no_classes, 2, device)
-        optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
-        x_dev, y_dev = x.to(device), y.to(device)
+        if args.classifier == "mlp":
+            x_dev = x.to(device)
+            t_idx_dev = train_idx.to(device)
+            y_tr_dev = torch.tensor(read_cluster[:, 1], dtype=torch.long, device=device)
+            model = MLPClassifier(x.shape[1], no_classes, device)
+            optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+            model.train()
+            for _ in range(args.epochs):
+                perm = torch.randperm(len(t_idx_dev), device=device)
+                for i_b in range(0, len(t_idx_dev), batch_size):
+                    sel = perm[i_b:i_b + batch_size]
+                    optimizer.zero_grad()
+                    out = model(x_dev[t_idx_dev[sel]])
+                    loss = F.nll_loss(out, y_tr_dev[sel])
+                    loss.backward()
+                    optimizer.step()
+            model.eval()
+            with torch.no_grad():
+                preds = model(x_dev).argmax(dim=-1).cpu().numpy().astype(np.int64)
+        else:
+            train_loader = NeighborSampler(
+                edge_index, node_idx=train_idx, sizes=[25, 25],
+                batch_size=batch_size, shuffle=True, drop_last=False, num_workers=0,
+            )
+            subgraph_loader = NeighborSampler(
+                edge_index, node_idx=None, sizes=[50],
+                batch_size=8192, shuffle=False, num_workers=0,
+            )
 
-        model.train()
-        for _ in range(args.epochs):
-            for bs, n_id, adjs in train_loader:
-                adjs = [adj.to(device) for adj in adjs]
-                optimizer.zero_grad()
-                out = model(x_dev[n_id], adjs)
-                loss = F.nll_loss(out, y_dev[n_id[:bs]])
-                loss.backward()
-                optimizer.step()
+            model = SAGE(x.shape[1], no_classes, 2, device)
+            optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+            x_dev, y_dev = x.to(device), y.to(device)
 
-        model.eval()
-        order_idx, logits = model.inference(x, subgraph_loader)
-        preds = np.zeros(len(scaled), dtype=np.int64)
-        preds[order_idx] = logits.argmax(axis=1)
+            model.train()
+            for _ in range(args.epochs):
+                for bs, n_id, adjs in train_loader:
+                    adjs = [adj.to(device) for adj in adjs]
+                    optimizer.zero_grad()
+                    out = model(x_dev[n_id], adjs)
+                    loss = F.nll_loss(out, y_dev[n_id[:bs]])
+                    loss.backward()
+                    optimizer.step()
+
+            model.eval()
+            order_idx, logits = model.inference(x, subgraph_loader)
+            preds = np.zeros(len(scaled), dtype=np.int64)
+            preds[order_idx] = logits.argmax(axis=1)
 
         intra_ratio, modularity, n_out_k = compute_graph_gate2(edges, preds)
         cnts = sorted([int((preds == c).sum()) for c in np.unique(preds)], reverse=True)
         sec_final = cnts[1] / len(preds) if len(cnts) > 1 else 0.0
+        conn_frac = rec["n_non_iso"] / rec["n_reads"] if rec.get("n_reads", 0) > 0 else 0.0
         gate2_pass = (
             (n_out_k >= 2)
             and (sec_final >= args.min_sec_final)
             and (intra_ratio >= args.intra_thresh)
             and (modularity >= args.mod_thresh)
+            and (conn_frac >= args.min_conn_frac)
         )
         status = "ACCEPT SPLIT" if gate2_pass else "REJECT (KEEP INTACT)"
         print(f"  Cluster {cid:6d} (N={len(scaled):6d}): k_out={n_out_k:3d}, sec={sec_final:.3f}, intra_E={intra_ratio:.3f}, Q={modularity:.3f} -> {status}")

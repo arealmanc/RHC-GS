@@ -33,13 +33,24 @@ from sklearn.metrics import (
 
 
 def compute_metrics(true_labels, pred_labels) -> dict:
-    """Compute global clustering accuracy metrics (percentages)."""
+    """Compute global clustering accuracy metrics (percentages).
+
+    Mapped reads left unclustered or quality-filtered by an upstream tool
+    (pred_labels == -1) are assigned unique singleton cluster IDs rather than
+    pooled into a single shared cluster, preserving fixed complete-dataset
+    denominators without inflating false-positive read pairs or Recall.
+    """
     true_labels = np.asarray(true_labels)
-    pred_labels = np.asarray(pred_labels)
+    pred_labels = np.asarray(pred_labels).copy()
     if len(true_labels) != len(pred_labels):
         raise ValueError(f"Label lengths do not match: {len(true_labels)} vs {len(pred_labels)}")
     if len(true_labels) == 0:
         raise ValueError("Cannot compute metrics on an empty label array.")
+
+    uncl = (pred_labels == -1)
+    if uncl.any():
+        max_id = int(pred_labels[~uncl].max()) if (~uncl).any() else 0
+        pred_labels[uncl] = np.arange(max_id + 1, max_id + 1 + int(uncl.sum()), dtype=pred_labels.dtype)
 
     _, t_idx = np.unique(true_labels, return_inverse=True)
     _, p_idx = np.unique(pred_labels, return_inverse=True)

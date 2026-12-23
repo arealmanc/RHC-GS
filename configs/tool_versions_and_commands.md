@@ -12,11 +12,11 @@ Clusters Using Deep Learning* (RHC-GS).
 | GeLuster | commit `91ccb44` | `GeLuster -r reads.fasta -f fa -s {PacBio\|cDNA\|dRNA} -t 16 -o outdir` (default 3 iterations) |
 | RATTLE | commit `a892888` | `rattle cluster -i reads.fastq -t 16 -o outdir`; `rattle cluster_summary -i reads.fastq -c clusters.out` |
 | isONclust3 | `v0.3.0` | `isONclust3 --fastq reads.fastq --mode {pacbio\|ont} [--post-cluster] --outfolder outdir` |
-| CARNAC-LR | commit `f33cc34` | Default settings; failed to generate clusters on all six human/mouse benchmarks |
+| CARNAC-LR | commit `f33cc34` | `CARNAC-LR -f graph.txt -t 16 -o outdir` (default settings; failed to generate clusters on all six human/mouse benchmarks) |
 | kbm2 (`wtdbg2`) | `v2.5` | `kbm2 -i c.fasta -d c.fasta -n 2000 -l 512 -t 16` |
 | seq2vec | commit `18b2556` | `seq2vec -f c.fasta -o 4mers -k 4 -t 16` (136 canonical reverse-complement-collapsed 4-mers, L1-normalized) |
 | minimap2 | `v2.26-r1175` | `minimap2 -ax splice --junc-bed ref.bed -t 16 ref.fa reads.fa` (human/mouse; primary SAM alignments only) and `-x splice -uf --secondary=no --junc-bed` (*P. trichocarpa*; highest-match `tp:A:P` PAF alignment per read) |
-| abPOA | `v1.5.7` | `abpoa -m 0 -r 0` on up to 40 median-length reads per cluster |
+| abPOA | `v1.5.7` | `abpoa -m 0 -r 0` on up to 40 median-length reads per cluster (with reference-free `minimap2 -x ava-ont` strand orientation via `--unstranded` on unstranded ONT cDNA libraries) |
 
 ## 2. RHC-GS Pipeline Hyperparameters
 
@@ -38,6 +38,8 @@ Clusters Using Deep Learning* (RHC-GS).
   - Training: `NeighborSampler(sizes=[25, 25])`, mini-batch size `min(256, max(16, len(train_idx) // 10))`, Adam optimizer (`lr=0.005`), 15 epochs, negative log-likelihood loss.
   - Inference: `NeighborSampler(sizes=[50])`, batch size `8192`.
   - **Gate 2 (reference-free)**: commit refined sub-clusters iff `k_out >= 2`, final secondary read fraction `>= 0.03` (3%), overlap-graph intra-cluster edge fraction `>= 0.90`, and Newman-Girvan modularity `Q >= 0.30`.
+  - **Optional flags**: `--classifier {graphsage,mlp}` (default `graphsage`; selects either two-layer GraphSAGE or a capacity-matched gated MLP sharing identical anchors and Gate 2) and `--min-conn-frac` (default `0.0`; optional minimum non-isolated fraction threshold).
+- **Evaluation (`rhc_gs/evaluate.py`)**: All unclustered or quality-filtered mapped reads (`pred_id == -1`) are encoded as unique singleton clusters prior to contingency-matrix and pair-counting metric calculation so that complete-dataset denominators remain fixed across upstream tools without pooling unrelated unclustered reads into a single cluster.
 
 ## 3. Ablation, Downstream Evaluation & Random Seeds
 

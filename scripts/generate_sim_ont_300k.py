@@ -4,7 +4,8 @@ Deterministic Controlled Simulated Long-Read RNA-seq Benchmark Generator (Sim-ON
 
 Generates a 278,590-read ONT cDNA dataset directly from spliced RefSeq multi-isoform
 transcripts with exact alignment-free ground-truth gene labels:
-  - 14 real paralogous gene families (61 genes)
+  - 13 active real paralogous gene families (61 genes; out of 14 candidate families,
+    GLOBIN transcripts fall below the 700-3,500 bp length filter)
   - 6 pure high-expression single-copy multi-isoform control genes (7,000-9,500 reads each)
   - 450 background multi-isoform genes (log-normal depths 60-1,200 reads)
 

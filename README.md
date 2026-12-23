@@ -32,7 +32,7 @@ RHC-GS/
 │   ├── run_ablation.py                # Component ablation runner (MLP, LPA, no-Step-4-degree, ungated)
 │   ├── downstream_quantification.py   # Reference-free 1-to-1 gene expression quantification
 │   └── downstream_consensus.py        # Reference-free abPOA consensus reconstruction
-├── results/                           # Benchmark summary CSV/JSON/TSV tables (15 files)
+├── results/                           # Benchmark summary CSV/JSON/TSV tables (20 files)
 ├── example_data/                      # Small Sim-ONT-300k test subset (4,450 reads, ~1.5 MB)
 │   ├── reads.fasta.gz
 │   ├── initial_clusters.txt
@@ -147,10 +147,21 @@ The refined complete clustering is written to:
 Per-cluster Gate 1 and Gate 2 diagnostics plus stage timings and peak memory usage are
 saved to `./rhc_gs_out/gated_summary.json`.
 
+#### Optional Fast ONT Mode (`--classifier mlp`)
+
+On error-prone ONT libraries where spurious inter-gene overlap edges can attenuate
+two-hop graph neighbor averaging, you can replace GraphSAGE propagation in Stage 3
+with a capacity-matched gated feature-only MLP (`--classifier mlp`) while retaining
+the exact same overlap-graph anchors and Gate 2 modularity check. To skip refinement
+on sparsely bridged overlap graphs, optionally set `--min-conn-frac` (default `0.0`).
+
 ### Benchmark Mode (with Ground-Truth Evaluation)
 
 To additionally compute unified **Selected `>5,000`** and **Complete** evaluation
-metrics (C-score, V-measure, ARI, FMI, Precision, Recall, F1-score), pass `--real-all`:
+metrics (C-score, V-measure, ARI, FMI, Precision, Recall, F1-score; with any
+unclustered or quality-filtered mapped reads `-1` encoded as unique singleton
+clusters so complete-dataset denominators stay identical without pooling
+unrelated reads), pass `--real-all`:
 
 ```bash
 python rhc_gs/refine_clusters.py \

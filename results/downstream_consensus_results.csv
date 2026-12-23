@@ -1,13 +1,15 @@
-Dataset,Tool,Method,N_consensus,N_mapped,Mapped_pct,Median_Identity_pct,Mean_Identity_pct,Reconstructed_RefSeq_Genes,Genes_ID90,Genes_ID95
-SRR23347361,GeLuster,Unrefined,19,19,100.0,99.95,99.93,19,19,19
-SRR23347361,GeLuster,RHC-GS,26,26,100.0,99.92,99.92,24,24,24
-SRR23347361,RATTLE,Unrefined,26,25,96.15,99.95,99.89,25,25,25
-SRR23347361,RATTLE,RHC-GS,41,39,95.12,99.95,99.88,33,33,33
-SRR23347361,isONclust3 (no-merge),Unrefined,12,12,100.0,99.87,93.59,12,9,9
-SRR23347361,isONclust3 (no-merge),RHC-GS,65,64,98.46,99.93,97.19,56,49,48
-SRR14181741,RATTLE,Unrefined,44,40,90.91,87.63,87.12,40,15,9
-SRR14181741,RATTLE,RHC-GS,161,140,86.96,89.19,87.53,116,61,28
-SRR14181741,isONclust3 (no-merge),Unrefined,35,34,97.14,85.67,86.17,34,14,2
-SRR14181741,isONclust3 (no-merge),RHC-GS,52,47,90.38,85.0,85.83,46,20,5
-ERR4837070,isONclust3 (no-merge),Unrefined,34,34,100.0,98.48,96.93,34,31,30
-ERR4837070,isONclust3 (no-merge),RHC-GS,75,71,94.67,98.5,97.49,62,60,59
+Dataset,Tool,Stranded,Method,N_consensus,N_mapped,N_unmapped,Mapped_pct,Median_Identity_pct,Mean_Identity_pct,Reconstructed_RefSeq_Genes,Redundant_gene_consensuses,Genes_ID90,Genes_ID95
+SRR23347361,GeLuster,True,Unrefined,19,19,0,100.0,99.95,99.93,19,0,19,19
+SRR23347361,GeLuster,True,RHC-GS,26,26,0,100.0,99.92,99.92,24,2,24,24
+SRR23347361,RATTLE,True,Unrefined,26,25,1,96.15,99.95,99.89,25,0,25,25
+SRR23347361,RATTLE,True,RHC-GS,41,39,2,95.12,99.95,99.88,33,6,33,33
+SRR23347361,isONclust3 (no-merge),True,Unrefined,12,12,0,100.0,99.87,93.59,12,0,9,9
+SRR23347361,isONclust3 (no-merge),True,RHC-GS,65,64,1,98.46,99.93,97.19,56,8,49,48
+SRR14181741,RATTLE,False,Unrefined,44,41,3,93.18,99.03,97.57,41,0,39,38
+SRR14181741,RATTLE,False,RHC-GS,161,145,16,90.06,99.25,96.24,116,29,102,99
+SRR14181741,isONclust3 (no-merge),False,Unrefined,35,34,1,97.14,99.32,98.81,34,0,33,33
+SRR14181741,isONclust3 (no-merge),False,RHC-GS,52,49,3,94.23,99.41,98.58,47,1,46,46
+ERR4837070,isONclust3 (no-merge),True,Unrefined,34,34,0,100.0,98.48,96.93,34,0,31,30
+ERR4837070,isONclust3 (no-merge),True,RHC-GS,75,71,4,94.67,98.5,97.49,62,9,60,59
+ERR2680377,GeLuster,False,Unrefined,7,6,1,85.71,93.75,92.18,5,0,3,3
+ERR2680377,GeLuster,False,RHC-GS,13,7,6,53.85,91.75,90.05,5,1,3,3

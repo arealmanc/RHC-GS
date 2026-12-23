@@ -179,6 +179,8 @@ def main():
     ap.add_argument("--sil-thresh", type=float, default=0.45, help="Gate 1 silhouette cutoff (default: 0.45).")
     ap.add_argument("--intra-thresh", type=float, default=0.90, help="Gate 2 intra-cluster edge fraction cutoff (default: 0.90).")
     ap.add_argument("--mod-thresh", type=float, default=0.30, help="Gate 2 Newman-Girvan modularity cutoff (default: 0.30).")
+    ap.add_argument("--min-conn-frac", type=float, default=0.0, help="Optional Gate 2 minimum connected-node fraction (default: 0.0).")
+    ap.add_argument("--classifier", choices=["graphsage", "mlp"], default="graphsage", help="Step 4 inductive classifier: graphsage (default) or mlp (fast option for noisy ONT).")
     ap.add_argument("--kbm2", default=None, help="Path to kbm2 binary (or set RHC_GS_KBM2 / PATH).")
     ap.add_argument("--seq2vec", default=None, help="Path to seq2vec binary (or set RHC_GS_SEQ2VEC / PATH).")
     ap.add_argument("--rapids-python", default=None, help="Python executable with RAPIDS cuML (or set RHC_GS_RAPIDS_PYTHON).")
@@ -238,6 +240,8 @@ def main():
         "--epochs", str(args.epochs),
         "--intra-thresh", str(args.intra_thresh),
         "--mod-thresh", str(args.mod_thresh),
+        "--min-conn-frac", str(args.min_conn_frac),
+        "--classifier", args.classifier,
         "--seed", str(args.seed),
     ]
     if args.real_all:

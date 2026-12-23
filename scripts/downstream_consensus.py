@@ -23,6 +23,34 @@ import time
 import numpy as np
 import pandas as pd
 
+COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
+
+
+def revcomp(seq: str) -> str:
+    return seq.translate(COMP)[::-1]
+
+
+def orient_reads_ref_free(chosen, tmp_dir: str, cid: int, minimap2_bin: str):
+    """Strictly reference-free strand orientation of unstranded cDNA reads to the median anchor read."""
+    if len(chosen) <= 1:
+        return chosen
+    anc_fa = os.path.join(tmp_dir, f"anc_{cid}.fa")
+    qry_fa = os.path.join(tmp_dir, f"qry_{cid}.fa")
+    with open(anc_fa, "w") as fa:
+        fa.write(f">{chosen[0][0]}\n{chosen[0][1]}\n")
+    with open(qry_fa, "w") as fq:
+        for rid, seq in chosen[1:]:
+            fq.write(f">{rid}\n{seq}\n")
+    p = subprocess.run([minimap2_bin, "-x", "map-ont", "-c", "--secondary=no", anc_fa, qry_fa], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    strand_map = {}
+    for line in p.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 5 and parts[0] not in strand_map:
+            strand_map[parts[0]] = parts[4]
+    os.remove(anc_fa)
+    os.remove(qry_fa)
+    return [chosen[0]] + [(rid, revcomp(seq) if strand_map.get(rid) == "-" else seq) for rid, seq in chosen[1:]]
+
 
 def load_refseq_genes(gtf_path: str):
     """Build per-chromosome sorted interval list of annotated genes from a GTF file."""
@@ -96,7 +124,7 @@ def parse_cigar_stats(cigar: str, nm: int):
     return ref_span, qry_aln, identity
 
 
-def build_consensus_for_clusters(fasta_path: str, cluster_to_rids: dict, out_fa: str, tmp_dir: str, abpoa_bin: str, max_reads: int = 40, workers: int = 12):
+def build_consensus_for_clusters(fasta_path: str, cluster_to_rids: dict, out_fa: str, tmp_dir: str, abpoa_bin: str, max_reads: int = 40, workers: int = 12, unstranded: bool = False, minimap2_bin: str = "minimap2"):
     """Stream reads once, sample up to max_reads closest to median length per cluster, and run abPOA."""
     wanted = {r: cid for cid, rlist in cluster_to_rids.items() for r in rlist}
     seqs_by_cid = defaultdict(list)
@@ -127,9 +155,12 @@ def build_consensus_for_clusters(fasta_path: str, cluster_to_rids: dict, out_fa:
         lens = np.array([len(s) for _, s in s_list])
         med = float(np.median(lens))
         order = np.argsort(np.abs(lens - med))[:max_reads]
-        chosen = sorted([s_list[i] for i in order], key=lambda x: -len(x[1]))
+        chosen = [s_list[i] for i in order]
         if len(chosen) == 1:
             return f">cluster_{cid}_n{len(s_list)}\n{chosen[0][1]}\n"
+        if unstranded:
+            chosen = orient_reads_ref_free(chosen, tmp_dir, cid, minimap2_bin)
+        chosen = sorted(chosen, key=lambda x: -len(x[1]))
         in_tmp = os.path.join(tmp_dir, f"c_{cid}.fa")
         with open(in_tmp, "w") as ft:
             for rid, seq in chosen:
@@ -151,8 +182,11 @@ def build_consensus_for_clusters(fasta_path: str, cluster_to_rids: dict, out_fa:
     return n_cns
 
 
-def align_and_score(cns_fa: str, sam_out: str, ref_genes: dict, minimap2_bin: str, ref_genome: str, ref_bed: str = None, threads: int = 16):
-    cmd = [minimap2_bin, "-ax", "splice", "-uf", "--secondary=no", "-t", str(threads)]
+def align_and_score(cns_fa: str, sam_out: str, ref_genes: dict, minimap2_bin: str, ref_genome: str, ref_bed: str = None, threads: int = 16, stranded: bool = True):
+    cmd = [minimap2_bin, "-ax", "splice"]
+    if stranded:
+        cmd.append("-uf")
+    cmd.extend(["--secondary=no", "-t", str(threads)])
     if ref_bed:
         cmd.extend(["--junc-bed", ref_bed])
     cmd.extend([ref_genome, cns_fa])
@@ -163,6 +197,7 @@ def align_and_score(cns_fa: str, sam_out: str, ref_genes: dict, minimap2_bin: st
         total_cns = sum(1 for line in f if line.startswith(">"))
 
     mapped = 0
+    matched_to_gene = 0
     identities = []
     genes_all, genes_hi90, genes_hi95 = set(), set(), set()
 
@@ -187,6 +222,7 @@ def align_and_score(cns_fa: str, sam_out: str, ref_genes: dict, minimap2_bin: st
             identities.append(ident)
             g = match_gene(ref_genes, chrom, pos, pos + ref_span)
             if g is not None:
+                matched_to_gene += 1
                 genes_all.add(g)
                 if ident >= 90.0:
                     genes_hi90.add(g)
@@ -196,10 +232,12 @@ def align_and_score(cns_fa: str, sam_out: str, ref_genes: dict, minimap2_bin: st
     return {
         "N_consensus": total_cns,
         "N_mapped": mapped,
+        "N_unmapped": total_cns - mapped,
         "Mapped_pct": round(mapped / total_cns * 100.0, 2) if total_cns else 0.0,
         "Median_Identity_pct": round(float(np.median(identities)), 2) if identities else 0.0,
         "Mean_Identity_pct": round(float(np.mean(identities)), 2) if identities else 0.0,
         "Reconstructed_RefSeq_Genes": len(genes_all),
+        "Redundant_gene_consensuses": matched_to_gene - len(genes_all),
         "Genes_ID90": len(genes_hi90),
         "Genes_ID95": len(genes_hi95),
     }
@@ -219,6 +257,7 @@ def main():
     ap.add_argument("--threshold", type=int, default=5000, help="Large-cluster threshold (default: 5000).")
     ap.add_argument("--max-reads", type=int, default=40, help="Max median-length reads per cluster for abPOA (default: 40).")
     ap.add_argument("--threads", type=int, default=16, help="CPU threads for minimap2 and parallel abPOA.")
+    ap.add_argument("--unstranded", action="store_true", help="Enable reference-free anchor-read strand orientation before abPOA and strand-agnostic minimap2 spliced alignment (recommended for unstranded ONT cDNA).")
     args = ap.parse_args()
 
     abpoa_bin = args.abpoa if os.path.isabs(args.abpoa) else (shutil.which(args.abpoa) or args.abpoa)
@@ -245,10 +284,12 @@ def main():
         build_consensus_for_clusters(
             args.fasta, c2r, fa_out, os.path.join(args.out_dir, f"tmp_{method_name}"),
             abpoa_bin=abpoa_bin, max_reads=args.max_reads, workers=min(12, args.threads),
+            unstranded=args.unstranded, minimap2_bin=mm2_bin,
         )
         res = align_and_score(
             fa_out, sam_out, ref_genes,
-            minimap2_bin=mm2_bin, ref_genome=args.ref_genome, ref_bed=args.ref_bed, threads=args.threads,
+            minimap2_bin=mm2_bin, ref_genome=args.ref_genome, ref_bed=args.ref_bed,
+            threads=args.threads, stranded=(not args.unstranded),
         )
         res["elapsed_s"] = round(time.time() - t0, 2)
         results[method_name] = res

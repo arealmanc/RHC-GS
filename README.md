@@ -32,7 +32,7 @@ RHC-GS/
 │   ├── run_ablation.py                # Component ablation runner (MLP, LPA, no-Step-4-degree, ungated)
 │   ├── downstream_quantification.py   # Reference-free 1-to-1 gene expression quantification
 │   └── downstream_consensus.py        # Reference-free abPOA consensus reconstruction
-├── results/                           # Benchmark summary CSV/JSON/TSV tables (20 files)
+├── results/                           # Benchmark summary CSV/JSON/TSV tables (21 files)
 ├── example_data/                      # Small Sim-ONT-300k test subset (4,450 reads, ~1.5 MB)
 │   ├── reads.fasta.gz
 │   ├── initial_clusters.txt

@@ -1,0 +1,19 @@
+Scope,Run,Wall_s,Peak_RSS_MB,Step14_s,Step5_s,Rapids_RSS_MB,PyTorch_RSS_MB,LargeClusters,AcceptedSplits
+Upstream isONclust3,real_ERR2401483_ont_merge,3841.0,4915.05,,,,,,
+Upstream isONclust3,real_ERR2401483_ont_nomerge,792.2,4651.77,,,,,,
+Upstream isONclust3,real_ERR2680375_ont_merge,769.04,1161.12,,,,,,
+Upstream isONclust3,real_ERR2680375_ont_nomerge,52.69,1157.75,,,,,,
+Upstream isONclust3,real_ERR4837070_ont_merge,1637.23,4298.67,,,,,,
+Upstream isONclust3,real_ERR4837070_ont_nomerge,666.74,4298.57,,,,,,
+Upstream isONclust3,real_SRR14181741_ont_merge,3245.89,4233.71,,,,,,
+Upstream isONclust3,real_SRR14181741_ont_nomerge,1843.41,4234.41,,,,,,
+Upstream isONclust3,real_SRR23347361_pacbio_merge,389.57,7283.68,,,,,,
+Upstream isONclust3,real_SRR23347361_pacbio_nomerge,332.2,7283.36,,,,,,
+RHC-GS (Sim-ONT-300k),GeLuster,,,24.58,149.02,3982.34,1155.61,15.0,5.0
+RHC-GS (Sim-ONT-300k),RATTLE,,,17.03,99.08,3944.52,1117.09,13.0,5.0
+RHC-GS (Sim-ONT-300k),isONclust3_no-merge,,,10.27,67.66,3934.19,1058.75,9.0,1.0
+RHC-GS (Sim-ONT-300k),isONclust3_post-cluster,,,9.94,34.32,3963.91,1065.55,9.0,2.0
+RHC-GS (Populus-SRR37518763),GeLuster,,,7.3,12.04,3905.96,1135.81,6.0,1.0
+RHC-GS (Populus-SRR37518763),RATTLE,,,9.0,21.53,4024.16,1214.59,8.0,1.0
+RHC-GS (Populus-SRR37518763),isONclust3_no-merge,,,16.91,39.13,4227.82,1556.75,6.0,3.0
+RHC-GS (Populus-SRR37518763),isONclust3_post-cluster,,,17.79,40.94,4261.29,1627.94,6.0,3.0

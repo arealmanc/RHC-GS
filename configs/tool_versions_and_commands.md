@@ -16,7 +16,7 @@ Clusters Using Deep Learning* (RHC-GS).
 | kbm2 (`wtdbg2`) | `v2.5` | `kbm2 -i c.fasta -d c.fasta -n 2000 -l 512 -t 16` |
 | seq2vec | commit `18b2556` | `seq2vec -f c.fasta -o 4mers -k 4 -t 16` (136 canonical reverse-complement-collapsed 4-mers, L1-normalized) |
 | minimap2 | `v2.26-r1175` | `minimap2 -ax splice --junc-bed ref.bed -t 16 ref.fa reads.fa` (human/mouse; primary SAM alignments only) and `-x splice -uf --secondary=no --junc-bed` (*P. trichocarpa*; highest-match `tp:A:P` PAF alignment per read) |
-| abPOA | `v1.5.7` | `abpoa -m 0 -r 0` on up to 40 median-length reads per cluster (with reference-free `minimap2 -x ava-ont` strand orientation via `--unstranded` on unstranded ONT cDNA libraries) |
+| abPOA | `v1.5.7` | `abpoa -m 0 -r 0` on up to 40 median-length reads per cluster (with reference-free `minimap2 -x map-ont -c --secondary=no` strand orientation via `--unstranded` on unstranded ONT cDNA libraries) |
 
 ## 2. RHC-GS Pipeline Hyperparameters
 
